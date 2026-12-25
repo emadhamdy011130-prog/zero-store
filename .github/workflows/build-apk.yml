@@ -19,33 +19,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
-          fetch-depth: 0
+          distribution: temurin
+          java-version: '17'
 
-      - name: Bootstrap source files (first run only)
-        if: ${{ hashFiles('lib/main.dart') == '' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          SHA="c48917fe3fb02a3f4e240a8898cbf8ba247d941930c38b31ae64b5669b5862fc"
-          OK=0
-          for PAGE in "https://tmpfiles.org/wAArq97kUgNq/zero-src.tar.gz" "https://tmpfiles.org/wXACqO7EHGOG/zero-src.tar.gz"; do
-            URL=$(curl -fsSL --max-time 60 "$PAGE" | grep -oE 'https://tmpfiles.org/dl/[^\"]+' | head -1 || true)
-            echo "Resolving source archive from $PAGE -> ${URL:-none}"
-            if [ -n "${URL:-}" ] && curl -fsSL --max-time 180 -o /tmp/zero-src.tar.gz "$URL"; then
-              GOT=$(sha256sum /tmp/zero-src.tar.gz | cut -d' ' -f1)
-              if [ "$GOT" = "$SHA" ]; then OK=1; break; fi
-            fi
-          done
-          test "$OK" = "1"
-          tar xzf /tmp/zero-src.tar.gz -C .
-          git config user.name "Emad Hamdy"
-          git config user.email "emadhamdy011130-prog@users.noreply.github.com"
-          git add -A
-          git commit -m "feat: add ZerO Store v1.0.0 source"
-          git push origin HEAD:main
-
-      - name: Set up Python
+      - name: Set up Python (asset preparation)
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -54,12 +35,6 @@ jobs:
         run: |
           python3 -m pip install --quiet pillow
           python3 tool/prepare_assets.py
-
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
