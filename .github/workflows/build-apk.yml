@@ -1,0 +1,119 @@
+name: Build ZerO APK & Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zero-store-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Analyze, test and build APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bootstrap source files (first run only)
+        if: ${{ hashFiles('lib/main.dart') == '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA="c48917fe3fb02a3f4e240a8898cbf8ba247d941930c38b31ae64b5669b5862fc"
+          OK=0
+          for PAGE in "https://tmpfiles.org/wAArq97kUgNq/zero-src.tar.gz" "https://tmpfiles.org/wXACqO7EHGOG/zero-src.tar.gz"; do
+            URL=$(curl -fsSL --max-time 60 "$PAGE" | grep -oE 'https://tmpfiles.org/dl/[^\"]+' | head -1 || true)
+            echo "Resolving source archive from $PAGE -> ${URL:-none}"
+            if [ -n "${URL:-}" ] && curl -fsSL --max-time 180 -o /tmp/zero-src.tar.gz "$URL"; then
+              GOT=$(sha256sum /tmp/zero-src.tar.gz | cut -d' ' -f1)
+              if [ "$GOT" = "$SHA" ]; then OK=1; break; fi
+            fi
+          done
+          test "$OK" = "1"
+          tar xzf /tmp/zero-src.tar.gz -C .
+          git config user.name "Emad Hamdy"
+          git config user.email "emadhamdy011130-prog@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: add ZerO Store v1.0.0 source"
+          git push origin HEAD:main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Prepare product images, font and launcher icons
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 tool/prepare_assets.py
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Widget tests
+        run: flutter test
+
+      - name: Build release APK (debug-signed, installable on any device)
+        run: flutter build apk --release --build-name=1.0.0 --build-number=1
+
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk ZerO-v1.0.0.apk
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZerO-v1.0.0-apk
+          path: ZerO-v1.0.0.apk
+
+      - name: Publish GitHub Release v1.0.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: ZerO Store v1.0.0
+          make_latest: true
+          fail_on_unmatched_files: true
+          body: |
+            ## ZerO Store v1.0.0
+
+            أول إصدار من تطبيق **ZerO** — متجر إلكتروني عربي كامل يعمل بدون إنترنت.
+
+            **First release of ZerO — a complete offline-first Arabic e-commerce app.**
+
+            ### التحميل / Download
+            - حمّل الملف `ZerO-v1.0.0.apk` من قسم Assets بالأسفل.
+            - Download `ZerO-v1.0.0.apk` from the Assets section below.
+
+            ### ملاحظات / Notes
+            - اسم الحزمة: `com.zero.store` — التطبيق الظاهر: **ZerO**.
+            - الملف موقّع بمفتاح Debug للتجربة والتثبيت المباشر (فعّل «تثبيت من مصادر غير معروفة»).
+            - الدفع شكلي بالكامل: الدفع عند الاستلام أو بطاقة تجريبية — لا توجد مفاتيح أو مدفوعات حقيقية.
+            - Debug-signed APK for direct sideloading. Payments are demo only.
+
+            ### حسابات وكوبونات تجريبية / Demo tips
+            - كوبونات: `ZERO10` (-10%)، `WELCOME15` (-15%)، `FREESHIP` (شحن مجاني).
+            - بطاقة تجريبية: `4242 4242 4242 4242` — أي تاريخ مستقبلي — CVV `123`.
+          files: ZerO-v1.0.0.apk
