@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="ZerO Store">
+  <defs>
+    <linearGradient id="wmBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B1440"/>
+      <stop offset="1" stop-color="#120E2A"/>
+    </linearGradient>
+    <linearGradient id="wmMark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8E6CFF"/>
+      <stop offset="1" stop-color="#4F7CFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="420" rx="70" fill="url(#wmBg)"/>
+  <circle cx="1050" cy="40" r="210" fill="#6C4CF1" fill-opacity="0.18"/>
+  <circle cx="40" cy="380" r="150" fill="#2EE6A6" fill-opacity="0.12"/>
+  <g transform="translate(40 68) scale(0.56)">
+    <circle cx="256" cy="256" r="150" fill="none" stroke="url(#wmMark)" stroke-width="40" stroke-linecap="round" stroke-dasharray="660 34" transform="rotate(-60 256 256)"/>
+    <circle cx="240" cy="150" r="22" fill="#2EE6A6"/>
+    <path d="M190 190 H322 L190 322 H322" fill="none" stroke="url(#wmMark)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="366" y="240" font-family="'Cairo','Segoe UI',Arial,sans-serif" font-size="196" font-weight="900" fill="#FFFFFF" letter-spacing="-2">ZerO</text>
+  <text x="372" y="318" font-family="'Cairo','Segoe UI',Arial,sans-serif" font-size="34" font-weight="600" fill="#2EE6A6" letter-spacing="3">STORE  •  متجر إلكتروني</text>
+</svg>
